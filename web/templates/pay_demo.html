@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Demo Payment{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Demo Checkout</h2>
+  <p class="muted">Razorpay keys are not configured — this is a simulated payment for local testing.</p>
+  <p>Order ID: <code>{{ order_id }}</code></p>
+  <form method="post" action="/api/verify-payment" id="demoPayForm">
+    <input type="hidden" name="razorpay_order_id" value="{{ order_id }}">
+    <input type="hidden" name="razorpay_payment_id" value="pay_demo_{{ order_id[-8:] }}">
+    <input type="hidden" name="razorpay_signature" value="demo_sig">
+    <button type="submit">Simulate successful payment</button>
+  </form>
+  <p class="muted" style="margin-top:1rem;">In production, Razorpay Checkout opens here with live/test keys.</p>
+</section>
+<script>
+document.getElementById('demoPayForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await fetch('/api/verify-payment', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (res.ok) {
+    window.location = '/payment/success?order_id=' + encodeURIComponent(data.order_id)
+      + '&payment_id=' + encodeURIComponent(data.payment_id || '');
+  } else {
+    alert('Verification failed');
+  }
+});
+</script>
+{% endblock %}

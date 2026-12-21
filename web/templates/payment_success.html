@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Payment successful{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Payment successful</h2>
+  <p>Thank you. Your payment was received.</p>
+  {% if order_id %}<p class="muted">Order: <code>{{ order_id }}</code></p>{% endif %}
+  {% if payment_id %}<p class="muted">Payment: <code>{{ payment_id }}</code></p>{% endif %}
+  <p>A specialist will contact you on WhatsApp shortly to start the service.</p>
+  <a class="btn" href="/" style="text-align:center;margin-top:1rem;">Back to home</a>
+</section>
+{% endblock %}
