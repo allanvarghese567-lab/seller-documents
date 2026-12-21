@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+data/leads.jsonl
+data/orders.jsonl
+certs/*.key
+.DS_Store
+*.egg-info/
