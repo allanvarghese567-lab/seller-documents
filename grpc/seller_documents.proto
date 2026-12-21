@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package sellerdocs.v1;
+
+// Documents usually needed from the seller for a sale deed registration.
+// Fields mirror the columns of seller_documents_sale_deed_registration.parquet.
+service SellerDocuments {
+  // One response with all matching documents.
+  rpc ListDocuments(ListRequest) returns (ListResponse);
+
+  // Server streaming: one message per matching document.
+  rpc StreamDocuments(ListRequest) returns (stream Document);
+}
+
+message ListRequest {
+  // Exact category match, for example "Approvals". Empty means all.
+  string category = 1;
+  // If true, return only documents that must be shown in original.
+  bool original_only = 2;
+}
+
+message Document {
+  int32 id = 1;
+  string category = 2;
+  string document = 3;
+  string applies_to = 4;
+  bool original_required = 5;
+  string notes = 6;
+}
+
+message ListResponse {
+  repeated Document documents = 1;
+}
