@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Kerala Property Document Checklist{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Get your personalised document checklist</h2>
+  <p class="muted">Select district, land type and property value to see Kerala SRO requirements, stamp duty estimate, and village-office records.</p>
+  <form method="post" action="/checklist">
+    <label>District / SRO area</label>
+    <select name="district" required>
+      {% for d in districts %}
+      <option value="{{ d }}">{{ d }}</option>
+      {% endfor %}
+    </select>
+    <label>Land type</label>
+    <select name="land_type">
+      <option value="dryland">Dry Land (Purayidam)</option>
+      <option value="wetland">Wetland (Nilam)</option>
+      <option value="converted">Converted Land</option>
+    </select>
+    <div class="row">
+      <div>
+        <label>Consideration value (₹)</label>
+        <input type="number" name="consideration_value" min="0" step="1000" placeholder="e.g. 5000000">
+      </div>
+      <div>
+        <label>Fair value (₹) – optional</label>
+        <input type="number" name="fair_value" min="0" step="1000" placeholder="Guideline value">
+      </div>
+    </div>
+    <button type="submit">Show checklist & duty</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>High-ticket services</h2>
+  {% for t in service_tiers %}
+  <div style="margin-bottom:1rem;">
+    <strong>{{ t.name }}</strong>
+    <div class="price">₹{{ "{:,}".format(t.price_inr) }}</div>
+    <p class="muted">{{ t.description }} · SLA: {{ t.sla }}</p>
+  </div>
+  {% endfor %}
+  <a class="btn" href="/services">View services & book</a>
+</section>
+{% endblock %}

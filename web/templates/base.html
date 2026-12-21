@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kerala Property Registration Checklist{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #0a0a0b; --fg: #e8e6e3; --muted: #9a9690;
+      --accent: #5ec4a0; --card: #141416; --border: #2a2a2e;
+      --danger: #e07a5f; --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; min-height: 100vh; }
+    a { color: var(--accent); text-decoration: none; }
+    header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    nav a { margin-left: 1rem; font-size: .9rem; color: var(--muted); }
+    nav a:hover { color: var(--accent); }
+    main { max-width: 720px; margin: 0 auto; padding: 1.25rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.15rem; margin-bottom: .85rem; }
+    .card h2, .card h3 { margin: 0 0 .5rem; font-size: 1rem; color: var(--accent); }
+    label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .25rem; }
+    input, select, textarea {
+      width: 100%; padding: .65rem .75rem; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f0f11; color: var(--fg); font-size: 1rem; margin-bottom: .85rem;
+    }
+    button, .btn {
+      display: inline-block; width: 100%; padding: .8rem 1rem; border: none; border-radius: 8px;
+      background: var(--accent); color: #0a0a0b; font-weight: 600; font-size: 1rem; cursor: pointer;
+    }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--fg); }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .75rem; background: #1a2e28; color: var(--accent); }
+    .badge.warn { background: #2e221a; color: #e0b05f; }
+    .badge.danger { background: #2e1a1a; color: var(--danger); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+    footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+    .price { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="/">Kerala Registration Checklist</a></h1>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/services">Services</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    General guidance only · Not legal advice · Confirm with local SRO & advocate
+  </footer>
+</body>
+</html>
