@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Thank you{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Thank you, {{ lead.name }}</h2>
+  <p>We received your request. A specialist will contact you on WhatsApp <strong>{{ lead.whatsapp }}</strong> shortly.</p>
+  <p class="muted">Lead ID: {{ lead.id }} · Status: {{ lead.status }}</p>
+</section>
+<section class="card">
+  <h2>What happens next</h2>
+  <ol class="muted">
+    <li>Document list review against your district / SRO norms</li>
+    <li>Optional paid audit or drafting as per selected tier</li>
+    <li>Partner advocate / document writer assigned if you proceed</li>
+  </ol>
+  <a class="btn" href="/" style="text-align:center;margin-top:1rem;">Back to home</a>
+</section>
+{% endblock %}

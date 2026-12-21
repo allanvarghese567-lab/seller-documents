@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Your Checklist – {{ district }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ district }} · {{ land_type | title }}</h2>
+  <p class="muted">Kerala SRO checklist based on Registration Act + PEARL / Village Office requirements.</p>
+</section>
+
+{% if duty %}
+<section class="card">
+  <h2>Stamp Duty &amp; Registration Fee (indicative)</h2>
+  <p>Chargeable value: <strong>₹{{ "{:,.0f}".format(duty.chargeable_value) }}</strong></p>
+  <p>Stamp duty ({{ duty.stamp_duty_rate_pct }}%): <strong>₹{{ "{:,.0f}".format(duty.stamp_duty) }}</strong></p>
+  <p>Registration fee ({{ duty.registration_fee_rate_pct }}%): <strong>₹{{ "{:,.0f}".format(duty.registration_fee) }}</strong></p>
+  <p class="price">Total payable ≈ ₹{{ "{:,.0f}".format(duty.total_payable) }}</p>
+  {% if duty.notes %}<p class="muted">{{ duty.notes }}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if land_check %}
+<section class="card">
+  <h2>Land classification</h2>
+  <p>Status:
+    {% if land_check.is_compliant %}<span class="badge">Compliant</span>
+    {% else %}<span class="badge danger">Action required</span>{% endif %}
+  </p>
+  {% if land_check.required_documents %}
+  <p class="muted">Required: {{ land_check.required_documents | join(", ") }}</p>
+  {% endif %}
+  {% for w in land_check.warnings %}<p class="muted">⚠ {{ w }}</p>{% endfor %}
+  {% for b in land_check.blocking_issues %}<p style="color:var(--danger)">⛔ {{ b }}</p>{% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Document checklist</h2>
+  {% for d in docs %}
+  <div style="border-bottom:1px solid var(--border); padding:.75rem 0;">
+    <strong>{{ d.local_name }}</strong>
+    <div class="ml">{{ d.local_name_ml }}</div>
+    <div class="muted" style="margin-top:.25rem;">
+      {{ d.source_office }}
+      {% if d.is_mandatory %}<span class="badge">Mandatory</span>{% endif %}
+      {% if d.original_required %}<span class="badge warn">Original</span>{% endif %}
+    </div>
+    <p class="muted" style="margin:.35rem 0 0;">{{ d.notes }}</p>
+  </div>
+  {% else %}
+  <p class="muted">No state rows found. Run <code>python scripts/make_state_workflows.py</code>.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Unlock full PDF packet &amp; verification</h2>
+  <p class="muted">Leave your details to download the bilingual packet or request document audit.</p>
+  <form method="post" action="/lead">
+    <input type="hidden" name="district" value="{{ district }}">
+    <input type="hidden" name="land_type" value="{{ land_type }}">
+    <input type="hidden" name="property_value" value="{{ consideration_value }}">
+
+    <label>Full name</label>
+    <input type="text" name="name" required placeholder="Your name">
+
+    <label>WhatsApp number</label>
+    <input type="tel" name="whatsapp" required placeholder="10-digit mobile">
+
+    <label>NRI status</label>
+    <select name="nri_status">
+      <option value="resident">Resident Indian</option>
+      <option value="nri">NRI</option>
+      <option value="oci">OCI</option>
+    </select>
+
+    <label>Target registration timeline</label>
+    <select name="timeline">
+      <option value="asap">ASAP (within 2 weeks)</option>
+      <option value="1month">Within 1 month</option>
+      <option value="3months">1–3 months</option>
+      <option value="exploring">Just exploring</option>
+    </select>
+
+    <label>Interested service</label>
+    <select name="service_tier">
+      <option value="tier1">Tier 1 – EC &amp; Thandaper Audit (₹2,999)</option>
+      <option value="tier2">Tier 2 – Deed Drafting &amp; PEARL (₹9,999)</option>
+      <option value="tier3">Tier 3 – Full NRI / High-Value Liaison (₹25,000+)</option>
+    </select>
+
+    <button type="submit">Submit &amp; get next steps</button>
+  </form>
+</section>
+{% endblock %}

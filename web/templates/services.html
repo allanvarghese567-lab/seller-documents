@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>High-ticket registration services</h2>
+  <p class="muted">Partner-routed services for Kerala property registration. Pricing indicative.</p>
+</section>
+{% for t in tiers %}
+<section class="card">
+  <h3>{{ t.name }}</h3>
+  <div class="ml">{{ t.name_ml }}</div>
+  <p class="price">₹{{ "{:,}".format(t.price_inr) }}</p>
+  <p>{{ t.description }}</p>
+  <p class="muted">SLA: {{ t.sla }}</p>
+  <form method="post" action="/lead" style="margin-top:1rem;">
+    <input type="hidden" name="service_tier" value="{{ t.id }}">
+    <label>Name</label>
+    <input type="text" name="name" required>
+    <label>WhatsApp</label>
+    <input type="tel" name="whatsapp" required>
+    <label>District</label>
+    <select name="district">
+      {% for d in districts %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+    </select>
+    <label>NRI status</label>
+    <select name="nri_status">
+      <option value="resident">Resident</option>
+      <option value="nri">NRI</option>
+    </select>
+    <input type="hidden" name="timeline" value="asap">
+    <button type="submit">Request {{ t.name }}</button>
+  </form>
+</section>
+{% endfor %}
+{% endblock %}
