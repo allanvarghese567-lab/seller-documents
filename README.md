@@ -1,49 +1,117 @@
-# Seller documents for sale deed registration (India)
+# Indian Property Registration & Lead-Generation Platform
 
-Documents usually needed from the seller under the Registration Act, 1908.
-General guidance only, not legal advice. Rules vary by state.
+Production-oriented expansion of the seller-documents checklist into a **state-specific Indian property registration assistant**, with Kerala (KL) as the flagship reference implementation.
 
-## Contents
+**Stack:** Python · Parquet · gRPC (TLS + Auth) · FastAPI · Jinja2 · modular state workflows
 
-- `scripts/make_parquet.py` — builds `data/seller_documents_sale_deed_registration.parquet` (21 rows: id, category, document, applies_to, original_required, notes)
-- `view/seller_documents_bilingual_view.html` — English + Malayalam view (open in a browser). Malayalam is a working translation; have a native speaker check legal terms.
-- `grpc/` — Protobuf schema, Python gRPC server and client, generated stubs
-- `scripts/make_view.py` — rebuilds the HTML view from the Parquet file
+---
 
-## Setup
+## Architecture overview
+
+| Layer | Path | Role |
+|-------|------|------|
+| Base checklist | `data/indian_registration_act.parquet` | 21-row Registration Act, 1908 foundation |
+| State workflows | `data/state_workflows_master.parquet` | Hierarchical parent dataset (`state_code` + `document_id`) |
+| Kerala modules | `workflows/kerala/` | PEARL mapper, Village records, land classification, duty calculator |
+| gRPC API | `grpc/` | Secure server (TLS, API-key/JWT interceptor, metering) |
+| Web app | `web/` | Mobile-first bilingual lead-gen frontend + duty estimate |
+| Monetisation | `services/lead_router.py` | Lead capture, tiered services, partner webhook routing |
+
+---
+
+## Quick start
 
 ```bash
 pip install -r requirements.txt
-```
 
-Generate the data file (required before running the gRPC server or the view script):
+# Build datasets
+python scripts/make_parquet.py          # → data/indian_registration_act.parquet
+python scripts/make_state_workflows.py  # → data/state_workflows_master.parquet
 
-```bash
-mkdir -p data
-python scripts/make_parquet.py
-python scripts/make_view.py   # optional, regenerates the HTML
-```
-
-## Run the gRPC service (HTTP/2)
-
-```bash
+# gRPC server (insecure local; set USE_TLS=true + certs for production)
 cd grpc
-PARQUET_PATH=../data/seller_documents_sale_deed_registration.parquet python server.py
-# in another terminal
-python client.py            # all categories
-python client.py Approvals  # one category
-```
-
-Regenerate stubs after editing the `.proto`:
-
-```bash
 python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. seller_documents.proto
+API_KEYS=demo-key-kerala-2026 python server.py
+
+# Web app (another terminal)
+cd ..
+uvicorn web.app:app --host 0.0.0.0 --port 8000 --reload
+# open http://localhost:8000
 ```
 
-## HTTP/3
+### Auth for gRPC
 
-Python gRPC does not support HTTP/3 (as of early 2026). grpc-dotnet is the stack with HTTP/3 support (Kestrel, TLS required, QUIC/libmsquic on the host, UDP port open). Alternative: terminate HTTP/3 at a proxy (Caddy, nginx) and talk HTTP/2 to this server. `server.py` uses an insecure port for local testing only; use TLS (`add_secure_port`) in any real deployment.
+Pass metadata:
+- `x-api-key: demo-key-kerala-2026`  
+  or
+- `Authorization: Bearer <JWT>` (set `JWT_SECRET` env)
 
-## License / disclaimer
+---
 
-General guidance only. Not legal advice. Confirm requirements with the local sub-registrar office for the relevant state.
+## 1. Base checklist (Registration Act, 1908)
+
+`data/indian_registration_act.parquet` – 21 rows covering ownership, tax, approvals, identity, registration day. Shared by all states.
+
+## 2. Hierarchical state dataset
+
+`data/state_workflows_master.parquet` links state-specific requirements to the base via `state_code` + `document_id`.
+
+**Kerala (KL) includes:**
+- Thandaper, Possession Certificate, Location Sketch, Munnadharam, EC, BTR
+- PEARL portal field mapping
+- Wetland / Dry land / Converted land (Paddy Land Act 2008) conditionals
+- Ready schema for KA, TN, MH, …
+
+## 3. Kerala workflow modules
+
+```
+workflows/kerala/
+  duty_calculator.py      # 8% stamp duty + 2% registration fee
+  land_classification.py  # Nilam / Purayidam / Converted compliance
+  village_records.py      # Thandaper, PC, BTR, Location Sketch rules
+  pearl_integration.py    # PEARL payload builder & readiness score
+```
+
+## 4. Production gRPC
+
+- **TLS:** `USE_TLS=true` + `TLS_CERT_FILE` / `TLS_KEY_FILE`
+- **Auth interceptor:** API key + optional JWT
+- **Metering:** per-tenant request counts (billing hook)
+- **RPCs:** `ListDocuments`, `StreamDocuments`, `CalculateDuty`, `CheckLandClassification`, `CheckVillageRecords`
+
+## 5. Lead-generation web app
+
+Mobile-first flow:
+1. User selects District, Land type, Property value
+2. Sees personalised Kerala checklist + duty breakdown (free)
+3. Lead-capture gate for PDF packet / verification
+4. Services page for high-ticket tiers
+
+## 6. High-ticket services & partner routing
+
+| Tier | Service | Price (₹) |
+|------|---------|-----------|
+| 1 | Online EC & Thandaper Audit | 2,999 |
+| 2 | Sale Deed Drafting + PEARL Filing | 9,999 |
+| 3 | NRI / High-Value SRO Liaison & Title Scrutiny | 25,000+ |
+
+Leads are appended to `data/leads.jsonl` and optionally POSTed to `PARTNER_WEBHOOK_URL` (n8n / Make / custom) with status `Lead → Consultation → Closed Deal`.
+
+---
+
+## Environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `API_KEYS` | Comma-separated valid API keys |
+| `JWT_SECRET` | HS256 secret for Bearer tokens |
+| `USE_TLS` | `true` to enable TLS |
+| `TLS_CERT_FILE` / `TLS_KEY_FILE` | Certificate paths |
+| `PARTNER_WEBHOOK_URL` | Lead routing webhook |
+| `PORT` / `WEB_PORT` | gRPC / web ports |
+
+---
+
+## Disclaimer
+
+General guidance only. **Not legal advice.** Stamp duty rates, PEARL fields and SRO practices change; always confirm with the local Sub-Registrar Office and a qualified advocate.
