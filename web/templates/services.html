@@ -3,21 +3,23 @@
 {% block content %}
 <section class="card">
   <h2>High-ticket registration services</h2>
-  <p class="muted">Partner-routed services for Kerala property registration. Pricing indicative.</p>
+  <p class="muted">Partner-routed services for Kerala property registration. Pay securely via Razorpay (or demo mode).</p>
 </section>
 {% for t in tiers %}
-<section class="card">
+<section class="card" id="tier-{{ t.id }}">
   <h3>{{ t.name }}</h3>
   <div class="ml">{{ t.name_ml }}</div>
   <p class="price">₹{{ "{:,}".format(t.price_inr) }}</p>
   <p>{{ t.description }}</p>
   <p class="muted">SLA: {{ t.sla }}</p>
-  <form method="post" action="/lead" style="margin-top:1rem;">
-    <input type="hidden" name="service_tier" value="{{ t.id }}">
+
+  <form class="pay-form" data-tier="{{ t.id }}" style="margin-top:1rem;">
     <label>Name</label>
-    <input type="text" name="name" required>
+    <input type="text" name="name" required placeholder="Full name">
     <label>WhatsApp</label>
-    <input type="tel" name="whatsapp" required>
+    <input type="tel" name="whatsapp" required placeholder="10-digit mobile">
+    <label>Email (optional)</label>
+    <input type="email" name="email" placeholder="you@example.com">
     <label>District</label>
     <select name="district">
       {% for d in districts %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
@@ -26,10 +28,92 @@
     <select name="nri_status">
       <option value="resident">Resident</option>
       <option value="nri">NRI</option>
+      <option value="oci">OCI</option>
     </select>
-    <input type="hidden" name="timeline" value="asap">
-    <button type="submit">Request {{ t.name }}</button>
+    <input type="hidden" name="tier_id" value="{{ t.id }}">
+    <button type="submit">Pay ₹{{ "{:,}".format(t.price_inr) }}</button>
   </form>
+  <p class="muted" style="margin-top:.5rem;font-size:.8rem;">Or <a href="#" class="request-only" data-tier="{{ t.id }}">request callback without payment</a></p>
 </section>
 {% endfor %}
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+async function startPayment(form) {
+  const fd = new FormData(form);
+  const res = await fetch('/api/create-order', { method: 'POST', body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    alert(err.detail || 'Could not create order');
+    return;
+  }
+  const order = await res.json();
+
+  if (order.demo) {
+    window.location = order.checkout_url || ('/pay/demo/' + order.order_id);
+    return;
+  }
+
+  const options = {
+    key: order.key_id,
+    amount: order.amount,
+    currency: order.currency || 'INR',
+    name: 'Kerala Registration Services',
+    description: order.tier_name || 'Service tier',
+    order_id: order.order_id,
+    prefill: {
+      name: order.customer_name || fd.get('name'),
+      contact: order.customer_phone || fd.get('whatsapp'),
+      email: order.customer_email || fd.get('email') || '',
+    },
+    theme: { color: '#5ec4a0' },
+    handler: async function (response) {
+      const vfd = new FormData();
+      vfd.append('razorpay_order_id', response.razorpay_order_id);
+      vfd.append('razorpay_payment_id', response.razorpay_payment_id);
+      vfd.append('razorpay_signature', response.razorpay_signature);
+      const vr = await fetch('/api/verify-payment', { method: 'POST', body: vfd });
+      if (vr.ok) {
+        window.location = '/payment/success?order_id=' + encodeURIComponent(response.razorpay_order_id)
+          + '&payment_id=' + encodeURIComponent(response.razorpay_payment_id);
+      } else {
+        alert('Payment received but verification failed. Contact support with order ID.');
+      }
+    },
+  };
+  const rzp = new Razorpay(options);
+  rzp.open();
+}
+
+document.querySelectorAll('.pay-form').forEach(form => {
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    startPayment(this);
+  });
+});
+
+document.querySelectorAll('.request-only').forEach(a => {
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    const tier = this.dataset.tier;
+    const card = document.getElementById('tier-' + tier);
+    const name = card.querySelector('[name=name]').value;
+    const whatsapp = card.querySelector('[name=whatsapp]').value;
+    const district = card.querySelector('[name=district]').value;
+    const nri = card.querySelector('[name=nri_status]').value;
+    if (!name || !whatsapp) { alert('Please fill name and WhatsApp'); return; }
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('whatsapp', whatsapp);
+    fd.append('district', district);
+    fd.append('nri_status', nri);
+    fd.append('service_tier', tier);
+    fd.append('timeline', 'asap');
+    fetch('/lead', { method: 'POST', body: fd }).then(r => {
+      if (r.redirected) window.location = r.url;
+      else r.text().then(html => { document.open(); document.write(html); document.close(); });
+    });
+  });
+});
+</script>
 {% endblock %}

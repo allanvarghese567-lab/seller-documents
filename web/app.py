@@ -2,18 +2,16 @@
 """
 Mobile-first Lead-Generation Web App
 ------------------------------------
-FastAPI + Jinja2 + HTMX-friendly.
-Bilingual (English + Malayalam) Kerala property registration checklist
-with duty calculator and lead-capture gate.
+FastAPI + Jinja2. Bilingual Kerala property registration checklist
+with duty calculator, lead-capture, and Razorpay payment hooks.
 """
 from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import Optional
 
 from fastapi import FastAPI, Request, Form, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import pandas as pd
@@ -23,12 +21,12 @@ sys.path.insert(0, str(ROOT))
 
 from workflows.kerala.duty_calculator import calculate_kerala_duty
 from workflows.kerala.land_classification import check_land_classification
-from workflows.kerala.village_records import check_village_records, missing_mandatory
+from workflows.kerala.village_records import check_village_records
 from services.lead_router import capture_lead, list_service_tiers
+from services.payments import create_order, verify_payment
 
-app = FastAPI(title="Indian Registration Checklist – Kerala", version="1.0.0")
+app = FastAPI(title="Indian Registration Checklist – Kerala", version="1.1.0")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-
 static_dir = Path(__file__).parent / "static"
 static_dir.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
@@ -135,9 +133,74 @@ async def api_duty(consideration_value: float, fair_value: float = 0, land_type:
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/create-order")
+async def api_create_order(
+    tier_id: str = Form(...),
+    name: str = Form(...),
+    whatsapp: str = Form(...),
+    email: str = Form(""),
+    district: str = Form(""),
+    nri_status: str = Form("resident"),
+):
+    """Create Razorpay (or demo) order and return checkout payload."""
+    lead = capture_lead(
+        name=name, whatsapp=whatsapp, nri_status=nri_status,
+        timeline="paid", district=district, service_tier=tier_id,
+    )
+    try:
+        order = create_order(
+            tier_id=tier_id,
+            customer_name=name,
+            customer_phone=whatsapp,
+            customer_email=email,
+            lead_id=lead["id"],
+            notes={"district": district, "nri_status": nri_status},
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {
+        **order,
+        "lead_id": lead["id"],
+        "customer_name": name,
+        "customer_phone": whatsapp,
+        "customer_email": email,
+    }
+
+
+@app.get("/pay/demo/{order_id}", response_class=HTMLResponse)
+async def pay_demo(request: Request, order_id: str):
+    """Demo checkout — simulates payment when Razorpay keys are not set."""
+    return templates.TemplateResponse("pay_demo.html", {
+        "request": request, "order_id": order_id,
+    })
+
+
+@app.post("/api/verify-payment")
+async def api_verify_payment(
+    razorpay_order_id: str = Form(...),
+    razorpay_payment_id: str = Form(""),
+    razorpay_signature: str = Form(""),
+):
+    ok = verify_payment(razorpay_order_id, razorpay_payment_id, razorpay_signature)
+    if not ok:
+        raise HTTPException(400, "Payment verification failed")
+    return {"status": "paid", "order_id": razorpay_order_id, "payment_id": razorpay_payment_id}
+
+
+@app.get("/payment/success", response_class=HTMLResponse)
+async def payment_success(request: Request, order_id: str = "", payment_id: str = ""):
+    return templates.TemplateResponse("payment_success.html", {
+        "request": request, "order_id": order_id, "payment_id": payment_id,
+    })
+
+
 @app.get("/health")
 async def health():
-    return {"status": "ok", "base_parquet": BASE_PARQUET.exists(), "state_parquet": STATE_PARQUET.exists()}
+    return {
+        "status": "ok",
+        "base_parquet": BASE_PARQUET.exists(),
+        "state_parquet": STATE_PARQUET.exists(),
+    }
 
 
 if __name__ == "__main__":
