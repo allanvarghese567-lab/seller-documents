@@ -2,7 +2,8 @@
 Kerala Land Classification Compliance Checker
 ---------------------------------------------
 Handles Wetland (Nilam) vs Dry Land (Purayidam) vs Converted land
-under the Kerala Conservation of Paddy Land and Wetland Act, 2008.
+under the Kerala Conservation of Paddy Land and Wetland Act, 2008,
+plus CRZ / NDZ / ESZ buffer-zone diligence flags.
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -34,6 +35,10 @@ def check_land_classification(
     has_conversion_order: bool = False,
     has_classification_certificate: bool = False,
     is_paddy_land_notified: bool = False,
+    near_crz: bool = False,
+    near_esz_or_forest: bool = False,
+    has_crz_clearance: bool = False,
+    has_databank_certificate: bool = False,
 ) -> ClassificationResult:
     required: list[str] = []
     warnings: list[str] = []
@@ -69,7 +74,33 @@ def check_land_classification(
     if not has_classification_certificate and land_type in ("wetland", "converted", "unknown"):
         warnings.append("Classification certificate not yet obtained from Village Office.")
 
+    # Buffer zones (CRZ / NDZ / ESZ) – sale often allowed; use & finance restricted
+    if near_crz:
+        required.append("CRZ Status / CZMP Map Extract")
+        warnings.append(
+            "Plot may fall under Coastal Regulation Zone (CRZ Notification 2019). "
+            "Verify survey number on approved CZMP maps. NDZ and mangrove buffers restrict construction."
+        )
+        if not has_crz_clearance:
+            warnings.append(
+                "No CRZ / KCZMA clearance on file. Obtain KCZMA recommendation via Parivesh "
+                "before construction or change of use in regulated CRZ areas."
+            )
+    if near_esz_or_forest:
+        required.append("Eco-Sensitive Zone (ESZ) / Forest Buffer Check")
+        warnings.append(
+            "Plot may be near notified ESZ, sanctuary, or reserved forest. "
+            "Confirm boundary status with Forest Dept / Village Office; ESZ rules can limit commercial use."
+        )
+    if land_type in ("wetland", "converted") and not has_databank_certificate:
+        required.append("Paddy / Wetland Data Bank Status Certificate")
+        warnings.append(
+            "Obtain written confirmation whether the survey number is in the paddy/wetland data bank. "
+            "Data-bank listing survives sale and affects building permits and bank loans."
+        )
+
     is_compliant = len(blocking) == 0
+
     return ClassificationResult(
         land_type=land_type,
         is_compliant=is_compliant,
