@@ -4,6 +4,7 @@ Build the hierarchical parent dataset: state_workflows_master.parquet
 
 Links state-specific requirements to the central indian_registration_act.parquet
 via state_code + document_id. Kerala (KL) is the complete flagship reference.
+Includes buffer-zone diligence: CRZ, NDZ, ESZ, paddy/wetland data bank.
 """
 import pandas as pd
 from pathlib import Path
@@ -75,6 +76,19 @@ KERALA_ROWS = [
     },
     {
         "state_code": "KL", "document_id": 0,
+        "local_name": "Paddy / Wetland Data Bank Status Certificate",
+        "local_name_ml": "നെൽവയൽ / തണ്ണീർത്തട ഡാറ്റാ ബാങ്ക് സ്ഥിതി സർട്ടിഫിക്കറ്റ്",
+        "category": "Land Classification",
+        "applies_to": "Any plot shown as nilam/wetland in BTR or data bank",
+        "land_types": "wetland,converted",
+        "original_required": True, "is_mandatory": True,
+        "source_office": "Village Office / Local Level Monitoring Committee / Krishi Bhavan",
+        "pearl_field": "databank_status",
+        "notes": "Confirm whether survey number is in the notified paddy/wetland data bank. Data-bank land can be sold but carries use restrictions; banks and local bodies flag it. Form 5 (removal) or Form 6 / Sec 27A conversion may be needed for non-agri use.",
+        "sort_order": 75,
+    },
+    {
+        "state_code": "KL", "document_id": 0,
         "local_name": "Nilam / Purayidam Classification Certificate",
         "local_name_ml": "നിലം / പുരയിടം വർഗീകരണ സർട്ടിഫിക്കറ്റ്",
         "category": "Land Classification", "applies_to": "All sales", "land_types": "all",
@@ -118,6 +132,45 @@ KERALA_ROWS = [
         "pearl_field": "seller_pan",
         "notes": "PAN or Form 60.",
         "sort_order": 120,
+    },
+    {
+        "state_code": "KL", "document_id": 0,
+        "local_name": "CRZ Status / CZMP Map Extract",
+        "local_name_ml": "തീരദേശ നിയന്ത്രണ മേഖല (CRZ) സ്ഥിതി / CZMP മാപ്പ്",
+        "category": "Buffer Zones & Environmental",
+        "applies_to": "Coastal, backwater, tidal-influenced plots",
+        "land_types": "all",
+        "original_required": False, "is_mandatory": False,
+        "source_office": "KCZMA / Local body / Survey",
+        "pearl_field": "crz_status",
+        "notes": "Check survey number against approved 2019 CZMP maps. CRZ-I / NDZ may block construction. KCZMA recommendation via Parivesh for regulated activities. Not always required for pure land sale, but critical for title diligence and bank finance.",
+        "sort_order": 130,
+    },
+    {
+        "state_code": "KL", "document_id": 0,
+        "local_name": "No Development Zone (NDZ) / Buffer Clearance Note",
+        "local_name_ml": "വികസന നിരോധിത മേഖല (NDZ) / ബഫർ ക്ലിയറൻസ്",
+        "category": "Buffer Zones & Environmental",
+        "applies_to": "Plots near HTL, creeks, backwater islands, mangroves",
+        "land_types": "all",
+        "original_required": False, "is_mandatory": False,
+        "source_office": "KCZMA / Local body",
+        "pearl_field": "ndz_clearance",
+        "notes": "NDZ widths vary (e.g. 50m CRZ-III A, 200m CRZ-III B, 20m on some backwater islands, 50m mangrove buffer on govt land). Sale can proceed; construction and use remain restricted without clearance.",
+        "sort_order": 140,
+    },
+    {
+        "state_code": "KL", "document_id": 0,
+        "local_name": "Eco-Sensitive Zone (ESZ) / Forest Buffer Check",
+        "local_name_ml": "പരിസ്ഥിതി ലോല മേഖല (ESZ) / വന ബഫർ പരിശോധന",
+        "category": "Buffer Zones & Environmental",
+        "applies_to": "Plots near notified wildlife sanctuaries / national parks / reserved forest",
+        "land_types": "all",
+        "original_required": False, "is_mandatory": False,
+        "source_office": "Forest Dept / Wildlife Warden / Local body",
+        "pearl_field": "esz_status",
+        "notes": "ESZ notifications restrict certain commercial and construction activities. Obtain confirmation that the survey number is outside ESZ or that proposed use is permitted. Village/Forest boundary issues often appear only in revenue/forest records, not SRO EC.",
+        "sort_order": 150,
     },
 ]
 
